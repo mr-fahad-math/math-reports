@@ -1,0 +1,26 @@
+name: keep-supabase-awake
+# يصحّي قاعدة بيانات التقارير كل يومين عشان Supabase ما يوقفها (الخطة المجانية توقف بعد 7 أيام بدون نشاط)
+on:
+  schedule:
+    - cron: '17 6 */2 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the database
+        run: |
+          curl -sS -f -X POST 'https://vsnjqjnfyopmkhymysic.supabase.co/rest/v1/rpc/rep_list' \
+            -H 'apikey: sb_publishable_C3AQvzTU-X1HE1P-qa8MDQ_jgMUOFH9' \
+            -H 'Content-Type: application/json' -d '{}' -o /dev/null -w 'HTTP %{http_code}\n'
+      - uses: actions/checkout@v4
+      - name: Heartbeat (keeps the scheduled job from being disabled)
+        run: |
+          date -u > .heartbeat
+          git config user.name 'keepalive-bot'
+          git config user.email 'keepalive-bot@users.noreply.github.com'
+          git add .heartbeat
+          git commit -m 'keepalive' || true
+          git push
